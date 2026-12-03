@@ -3,6 +3,7 @@ from typing import Any, Dict, Type, Tuple
 
 from model.full_decoder.base_classifier import BaseClassifier
 from model.full_decoder.sequence.lstm_sequence_classifier import LSTMSequenceClassifier
+from model.full_decoder.sequence.lstm_sim_sequence_classifier import LSTMSimSequenceClassifier
 from model.full_decoder.neural.mlp import MLP
 from model.full_decoder.neural.tabm import TabMClassifier
 from model.full_decoder.neural.tabr import TabRClassifier
@@ -42,6 +43,8 @@ def find_model_class(model_name: str) -> Type[BaseClassifier]:
     if model_name == 'tabiclv2':
         return TabICLV2Wrapper
     # Sequence models
+    if model_name == 'lstm_sim':
+        return LSTMSimSequenceClassifier
     if model_name == 'lstm':
         return LSTMSequenceClassifier
     else:

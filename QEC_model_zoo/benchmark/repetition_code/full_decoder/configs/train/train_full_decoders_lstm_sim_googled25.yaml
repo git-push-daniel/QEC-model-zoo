@@ -1,0 +1,9 @@
+experiment_name: "train_full_decoders_lstm_sim_googled25"
+dataset_id: 'datasets/croissant/04_google_repetition_d25.json'
+experiment_type: train-sequence
+decoder_type: 'full-decoder'
+random_seed: 42
+decoder_configs:
+  - params_path: "experiments/configs/model/full-decoder/lstm_sim.yaml"
+    params_save_path: "experiments/model_checkpoints/train_full_decoders_lstm_sim_googled25/lstm_sim/params.yaml"
+    checkpoint_save_path: "experiments/model_checkpoints/train_full_decoders_lstm_sim_googled25/lstm_sim/checkpoint_best.pt"

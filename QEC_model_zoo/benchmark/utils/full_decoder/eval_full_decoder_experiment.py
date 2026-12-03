@@ -1,3 +1,4 @@
+import os
 import time
 from pathlib import Path
 from typing import List, Dict
@@ -29,9 +30,9 @@ class EvalFullDecoderExperiment(BaseExperiment):
         self.decoder_filter = decoder_filter
 
     def run(self) -> None:
-        if not torch.cuda.is_available():
-            raise ValueError('CUDA is not available but required for training full decoders.')
-        device = "cuda"
+        if not (torch.cuda.is_available() or torch.backends.mps.is_available() or os.environ.get("QEC_DEVICE")):
+            raise ValueError('CUDA or Apple MPS is required for evaluating full decoders.')
+        device = "cuda" if torch.cuda.is_available() else "mps" # patch for apple silicon
 
         # Load each model and calculate predictions
         for decoder_config in self.decoder_configs:

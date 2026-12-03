@@ -1,0 +1,7 @@
+name: LSTM-Sim
+description: LSTM pretrained on Stim-simulated shots from the dataset's own Google circuits, then optionally fine-tuned on real shots. Long Short-Term Memory (LSTM) network, specialized type of recurrent neural network. The architecture is a simplified version of the citation specified in this file.
+model_family: Neural-network-based
+license_note: The LSTM architecture is a general neural network architecture and is not itself subject to a software license. The implementation and model checkpoints may be licensed separately.
+model_checkpoint_license: Model checkpoints are licensed under the Apache License, Version 2.0, subject to the Commons Clause License Condition v1.0 (see the LICENSE file in this repository).
+citation: 'Boris M Varbanov, Marc Serra-Peralta, David Byfield, and Barbara M Terhal. Neural network decoder for near-term surface-code experiments. Physical Review Research, 7(1):013029, 2025.'
+parameter_configuration_file: experiments/configs/model/full-decoder/lstm_sim.yaml

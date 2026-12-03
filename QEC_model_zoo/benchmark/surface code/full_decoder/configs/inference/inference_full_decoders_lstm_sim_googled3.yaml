@@ -1,0 +1,9 @@
+experiment_name: "inference_full_decoders_lstm_sim_googled3"
+dataset_id: 'datasets/croissant/02_google_surface_d3.json'
+experiment_type: inference
+decoder_type: 'full-decoder'
+random_seed: 42
+repetitions: 30
+decoder_configs:
+  - param_path: "experiments/model_checkpoints/train_full_decoders_lstm_sim_googled3/lstm_sim/params.yaml"
+    checkpoint_path: "experiments/model_checkpoints/train_full_decoders_lstm_sim_googled3/lstm_sim/checkpoint_best.pt"

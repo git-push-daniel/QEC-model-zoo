@@ -1,0 +1,48 @@
+model: lstm_sim
+hyperparameters:
+  hidden_size:
+    default: 64
+    value_type: ignore
+  num_layers:
+    default: 2
+    value_type: ignore
+  dropout:
+    default: 0.05
+    value_type: float
+    range: [0.01, 0.08]
+  learning_rate:
+    default: 2e-3
+    value_type: float
+    range: [1e-4, 5e-3]
+  batch_size:
+    default: 512
+    value_type: ignore
+  epochs:
+    default: 200
+    value_type: ignore
+  verbose:
+    default: 2
+    value_type: ignore
+  patience:
+    default: 20
+    value_type: ignore
+  early_stopping:
+    default: true
+    value_type: ignore
+  # --- Pretraining on Stim-simulated shots (lstm_sim only) ---
+  sim_total_shots:
+    default: 15000000
+    value_type: ignore
+  sim_chunk_shots:
+    default: 260000
+    value_type: ignore
+  sim_seed:
+    default: 0
+    value_type: ignore
+  # --- Fine-tuning on real shots after pretraining (0 = pretraining only) ---
+  finetune_epochs:
+    default: 20
+    value_type: ignore
+  finetune_lr_factor:
+    default: 0.3
+    value_type: ignore

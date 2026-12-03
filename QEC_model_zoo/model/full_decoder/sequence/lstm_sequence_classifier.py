@@ -1,3 +1,4 @@
+import os
 import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, Tuple
@@ -11,6 +12,20 @@ from torch.utils.data import DataLoader, Dataset
 from tqdm.auto import tqdm
 
 from model.full_decoder.sequence.base_sequence_classifier import BaseRawSequenceClassifier
+
+
+def select_device() -> str:
+    """Pick the training/inference device: QEC_DEVICE env var, else CUDA, else Apple MPS."""
+    requested = os.environ.get("QEC_DEVICE")
+    if requested:
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    raise RuntimeError(
+        "LSTMSequenceClassifier requires CUDA or Apple MPS (set QEC_DEVICE=cpu to force CPU)."
+    )
 
 
 class _LSTMRawShotDataset(Dataset):
@@ -165,16 +180,17 @@ class LSTMSequenceClassifier(BaseRawSequenceClassifier):
         params: Dict[str, Any],
         args: Any,
     ):
-        if not torch.cuda.is_available():
-            raise RuntimeError(
-                "LSTMSequenceClassifier requires CUDA, but "
-                "torch.cuda.is_available() returned False."
-            )
-
         params = dict(params)
-        params["device"] = "cuda"
+        # CUDA if available, otherwise Apple MPS (override with QEC_DEVICE=cuda|mps|cpu).
+        # A device stored in checkpoint params is ignored so checkpoints move between machines.
+        params["device"] = select_device()
+        is_cuda = params["device"] == "cuda"
 
         # Throughput-oriented defaults. Explicit user values still win.
+        # Pinned memory and float16 AMP are CUDA features; off by default elsewhere.
+        if not is_cuda:
+            params["pin_memory"] = False
+            params["amp"] = False
         params.setdefault("pin_memory", True)
         # On Windows, worker processes must spawn and receive the eagerly
         # tensorized dataset. Start with the main process to avoid a long
@@ -192,8 +208,8 @@ class LSTMSequenceClassifier(BaseRawSequenceClassifier):
             args=args,
         )
 
-        # Useful for repeated, similarly shaped batches.
-        torch.backends.cudnn.benchmark = True
+        # Useful for repeated, similarly shaped batches (CUDA only).
+        torch.backends.cudnn.benchmark = is_cuda
 
         # Ampere/Ada GPUs (including RTX 4070 Ti) can benefit from TF32.
         # This mainly affects supported CUDA/cuDNN kernels and can introduce
@@ -203,9 +219,12 @@ class LSTMSequenceClassifier(BaseRawSequenceClassifier):
         self.n_shot_features = int(self.params.get("shot_feature_size", 0))
 
         if self._verbose_level() > 0:
-            gpu_index = torch.cuda.current_device()
-            gpu_name = torch.cuda.get_device_name(gpu_index)
-            print(f"Using GPU: cuda:{gpu_index} ({gpu_name})")
+            if is_cuda:
+                gpu_index = torch.cuda.current_device()
+                gpu_name = torch.cuda.get_device_name(gpu_index)
+                print(f"Using GPU: cuda:{gpu_index} ({gpu_name})")
+            else:
+                print(f"Using device: {params['device']}")
 
     def _build_model(self, n_features: int) -> nn.Module:
         return _LSTMNetwork(
@@ -546,9 +565,9 @@ class LSTMSequenceClassifier(BaseRawSequenceClassifier):
         enabled = bool(self.params.get("amp", True))
 
         return torch.autocast(
-            device_type="cuda",
+            device_type=self.device.type,
             dtype=torch.float16,
-            enabled=enabled,
+            enabled=enabled and self.device.type == "cuda",
         )
 
     # ------------------------------------------------------------------
@@ -572,7 +591,9 @@ class LSTMSequenceClassifier(BaseRawSequenceClassifier):
 
         # AMP scaler only matters during training.
         amp_enabled = bool(self.params.get("amp", True))
-        scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
+        scaler = torch.amp.GradScaler(
+            "cuda", enabled=amp_enabled and self.device.type == "cuda"
+        )
 
         iterator = loader
         if verbose_level >= 2:
